@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from"react";
 
-import type { GameEngine } from "@/game/engine";
-import { MAX_HEARTS, type CourseHud, type HudState, type RunMode } from "@/game/types";
-import { formatNumber, formatTime } from "@/lib/progress";
+import type { GameEngine } from"@/game/engine";
+import { MAX_HEARTS, type CourseHud, type HudState, type RunMode } from"@/game/types";
+import { formatNumber, formatTime } from"@/lib/progress";
 import {
   ArrowUpIcon,
   BoltIcon,
@@ -15,7 +15,7 @@ import {
   SoundOffIcon,
   SoundOnIcon,
   SparkIcon,
-} from "./icons";
+} from"./icons";
 
 export interface GameHudProps {
   engine: GameEngine;
@@ -54,7 +54,7 @@ export function GameHud({
   }, [hud.hearts]);
 
   const progressPct =
-    mode === "campaign"
+    mode ==="campaign"
       ? Math.min(100, Math.max(0, hud.progress * 100))
       : Math.min(100, Math.max(0, hud.distance / 6));
   const course = hud.course;
@@ -77,8 +77,8 @@ export function GameHud({
                   filled={index < hud.hearts}
                   className={`h-[18px] w-[18px] ${
                     index < hud.hearts
-                      ? "text-rose drop-shadow-[0_0_10px_rgba(255,126,168,0.55)]"
-                      : "text-cream/20"
+                       ? "text-rose"
+                      : "text-cream/45"
                   }`}
                 />
               ))}
@@ -86,7 +86,7 @@ export function GameHud({
 
             <div className="flex items-center gap-2">
               {course && (
-                <div className={`hud-chip ${course.relicFound ? "text-[#efbdff]" : "text-cream/55"}`}
+                <div className={`hud-chip ${course.relicFound ? "text-[#efbdff]" : "text-cream/70"}`}
                   role="img" aria-label={course.relicFound ? "Осколок солнца найден" : "Осколок солнца не найден"}>
                   <RelicIcon className="h-4 w-4" />
                 </div>
@@ -103,8 +103,8 @@ export function GameHud({
               <div className="hud-chip" aria-label={`Собрано искр: ${hud.sparks}`}>
                 <SparkIcon className="h-4 w-4 text-honey" />
                 <span className="tabular-nums">{formatNumber(hud.sparks)}</span>
-                {mode === "campaign" && (
-                  <span className="hidden text-[11px] font-bold text-cream/40 sm:inline">
+                {mode ==="campaign" && (
+                  <span className="hidden text-[11px] font-medium text-cream/45 sm:inline">
                     / {hud.totalSparks}
                   </span>
                 )}
@@ -123,11 +123,11 @@ export function GameHud({
           <div className="panel flex items-center gap-3 px-3.5 py-2.5">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate font-display text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/80" title={titleLine}>
+                <span className="truncate text-[11px] font-medium text-cream" title={titleLine}>
                   {section ? `${course.section + 1}/${course.sections.length} · ${section.title}` : titleLine}
                 </span>
-                <span className="shrink-0 text-[11px] font-bold tabular-nums text-cream/60">
-                  {mode === "campaign"
+                <span className="shrink-0 text-[11px] font-medium tabular-nums text-cream/70">
+                  {mode ==="campaign"
                     ? formatTime(hud.time)
                     : `${formatNumber(Math.floor(hud.distance))} м`}
                 </span>
@@ -136,8 +136,8 @@ export function GameHud({
                 aria-valuemin={course ? 0 : undefined} aria-valuemax={course ? 100 : undefined}
                 aria-valuenow={course ? Math.round(progressPct) : undefined}>
                 <div className="h-1.5 overflow-hidden rounded-sm bg-white/10">
-                  <div className="h-full bg-honey shadow-[0_0_12px_rgba(255,211,107,0.55)] transition-[width] duration-150"
-                    style={{ width: `${progressPct}%` }} />
+                  <div className="h-full origin-left bg-honey transition-transform duration-150"
+                    style={{ transform: `scaleX(${progressPct / 100})` }} />
                 </div>
                 {course?.sections.slice(1).map((stop, i) => (
                   <span key={stop.title} aria-hidden="true" title={stop.title}
@@ -147,10 +147,10 @@ export function GameHud({
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end border-l border-white/10 pl-3 leading-none">
-              <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-cream/40">
+              <span className="text-[11px] text-cream/45">
                 счёт
               </span>
-              <span className="mt-1 font-display text-[15px] font-semibold tabular-nums text-honey">
+              <span className="mt-1 text-[15px] font-medium tabular-nums text-honey">
                 {formatNumber(hud.score)}
               </span>
             </div>
@@ -161,7 +161,7 @@ export function GameHud({
 
       {!isTouch && (
         <div className="key-hint pointer-events-none absolute inset-x-0 bottom-[max(1.1rem,env(safe-area-inset-bottom))] z-20 hidden justify-center px-4 md:flex">
-          <div className="panel flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-[11px] font-semibold text-cream/65">
+          <div className="panel flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-[11px] font-semibold text-cream/70">
             <span className="inline-flex items-center gap-1">
               <span className="keycap">W</span>
               <span className="keycap">A</span>
@@ -169,17 +169,17 @@ export function GameHud({
               <span className="keycap">D</span>
               бег
             </span>
-            <span className="text-cream/20">·</span>
+            <span className="text-cream/45">·</span>
             <span className="inline-flex items-center gap-1">
               <span className="keycap">Пробел</span>
               прыжок ×2
             </span>
-            <span className="text-cream/20">·</span>
+            <span className="text-cream/45">·</span>
             <span className="inline-flex items-center gap-1">
               <span className="keycap">Shift</span>
               рывок
             </span>
-            <span className="text-cream/20">·</span>
+            <span className="text-cream/45">·</span>
             <span className="inline-flex items-center gap-1">
               <span className="keycap">Esc</span>
               пауза
@@ -215,11 +215,11 @@ function RouteCue({ course, isTouch }: { course: CourseHud; isTouch: boolean }) 
     relay: isTouch ? "Перепрыгни на переправу, пока плита не осыпалась. Рывок поможет." : "Перепрыгни на переправу, пока плита не осыпалась. Рывок: Shift.",
     checkpoint: `Фонарь зажжён: ${course.sections[course.section]?.title}.`,
     recovery: "Мягкая площадка поймала Луми. Сердца на месте.",
-    relic: "Осколок солнца найден. Донеси его до маяка!",
+    relic: "Осколок солнца найден. Донеси его до маяка",
   };
-  const key = course.notice === "checkpoint" ? course.hint ?? course.notice : course.notice ?? course.hint;
+  const key = course.notice ==="checkpoint" ? course.hint ?? course.notice : course.notice ?? course.hint;
   if (!key) return null;
-  const secret = key === "fork" || key === "relic";
+  const secret = key ==="fork" || key ==="relic";
   return (
     <div className="route-cue" data-tone={secret ? "secret" : course.notice ? "safe" : "trail"} key={key} role="status">
       {secret ? <RelicIcon className="h-4 w-4 shrink-0" /> : <SparkIcon className="h-4 w-4 shrink-0" />}
@@ -258,7 +258,7 @@ function TouchControls({ engine, dashReady }: { engine: GameEngine; dashReady: b
   const reset = () => {
     pointerId.current = null;
     engine.setVirtualMove(0, 0);
-    if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
+    if (knobRef.current) knobRef.current.style.transform ="translate(0px, 0px)";
   };
 
   const handleDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -330,7 +330,7 @@ function TouchControls({ engine, dashReady }: { engine: GameEngine; dashReady: b
           onContextMenu={(event) => event.preventDefault()}
         >
           <BoltIcon className="h-5 w-5" />
-          <span className="text-[8px] font-extrabold uppercase tracking-[0.1em]">Рывок</span>
+          <span className="touch-label">Рывок</span>
         </button>
 
         <button
@@ -341,7 +341,7 @@ function TouchControls({ engine, dashReady }: { engine: GameEngine; dashReady: b
           onContextMenu={(event) => event.preventDefault()}
         >
           <ArrowUpIcon className="h-7 w-7" strokeWidth={2.2} />
-          <span className="text-[9px] font-extrabold uppercase tracking-[0.1em]">Прыжок</span>
+          <span className="touch-label">Прыжок</span>
         </button>
       </div>
     </div>
@@ -372,12 +372,12 @@ function PauseOverlay({
       aria-modal="true"
       aria-label="Пауза"
     >
-      <div className="modal-panel panel-marked max-w-sm text-center">
+      <div className="modal-panel max-w-sm text-center">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-md border border-honey/40 bg-honey/10 text-honey">
           <PauseIcon className="h-6 w-6" />
         </span>
         <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">Пауза</h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-cream/55">
+        <p className="mt-1.5 text-sm leading-relaxed text-cream/70">
           Передохни. Искры никуда не денутся.
         </p>
         <div className="route-line mx-auto mt-4 w-2/3" />

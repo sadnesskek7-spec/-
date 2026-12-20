@@ -1,5 +1,5 @@
-import { CHAPTERS, type Chapter } from "@/game/content";
-import { CAMPAIGN_OVERVIEW } from "@/game/campaign";
+import { CHAPTERS, type Chapter } from"@/game/content";
+import { CAMPAIGN_OVERVIEW } from"@/game/campaign";
 import {
   COURSE_REVISION,
   RELIC_DUST,
@@ -9,8 +9,8 @@ import {
   totalStars,
   type ResultView,
   type SaveData,
-} from "@/lib/progress";
-import { CoursePreview } from "./CoursePreview";
+} from"@/lib/progress";
+import { CoursePreview } from"./CoursePreview";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -23,29 +23,27 @@ import {
   ShareIcon,
   SparkIcon,
   TrophyIcon,
-} from "./icons";
+} from"./icons";
 
 // ---------------------------------------------------------------- loading
 
 export function LoadingScreen() {
   return (
     <div className="loading-screen" role="status" aria-live="polite">
-      <div className="floating">
-        <span
-          aria-hidden
-          className="grid h-20 w-20 place-items-center rounded-md border border-honey/40 bg-honey/10 text-honey shadow-[0_0_60px_-12px_rgba(255,190,90,0.55)]"
-        >
-          <SparkIcon className="h-9 w-9" />
-        </span>
-      </div>
+      <span
+        aria-hidden
+        className="grid h-20 w-20 place-items-center rounded-md border border-honey/40 bg-honey/10 text-honey"
+      >
+        <SparkIcon className="h-9 w-9" />
+      </span>
 
-      <div className="mt-7 font-display text-4xl font-extrabold tracking-[-0.04em] text-cream">
+      <div className="mt-7 font-display text-4xl font-medium text-cream">
         ЛУМИ
       </div>
       <div className="hero-title-outline mt-2 text-[0.8rem]">Хранитель искр</div>
 
       <div className="loading-track mt-9" />
-      <p className="mt-5 text-[10.5px] font-bold uppercase tracking-[0.22em] text-cream/45">
+      <p className="mt-5 text-[11px] font-medium text-cream/45">
         Зажигаем искры…
       </p>
 
@@ -63,7 +61,7 @@ export function LoadingScreen() {
 export function ErrorScreen({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="absolute inset-0 z-[85] flex items-center justify-center bg-[radial-gradient(90%_70%_at_50%_28%,#2f1b6d_0%,#140a2e_58%,#090417_100%)] p-6 text-center">
-      <div className="panel panel-marked max-w-md px-6 py-7">
+      <div className="panel max-w-md px-6 py-7">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-md border border-honey/40 bg-honey/10 text-honey">
           <SparkIcon className="h-6 w-6" />
         </span>
@@ -71,7 +69,7 @@ export function ErrorScreen({ onRetry }: { onRetry: () => void }) {
           Искра пока не зажглась
         </h1>
         <div className="route-line mx-auto mt-4 w-24" />
-        <p className="mt-4 text-sm leading-relaxed text-cream/60">
+        <p className="mt-4 text-sm leading-relaxed text-cream/70">
           Не удалось запустить 3D-сцену. Проверь, включён ли WebGL и аппаратное ускорение
           в браузере, и попробуй открыть игру заново.
         </p>
@@ -92,7 +90,7 @@ export function Toast({ text }: { text: string }) {
       role="status"
       className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-[95] flex justify-center px-4"
     >
-      <div className="anim-rise panel max-w-[min(100%,26rem)] px-4 py-2.5 text-center text-[13px] font-bold leading-snug shadow-2xl">
+      <div className="anim-rise panel max-w-[min(100%,26rem)] px-4 py-2.5 text-center text-[13px] font-medium leading-snug shadow-2xl">
         {text}
       </div>
     </div>
@@ -101,19 +99,19 @@ export function Toast({ text }: { text: string }) {
 
 // --------------------------------------------------------------- ad overlay
 
-export function AdOverlay({ label = "Готовим награду…" }: { label?: string }) {
+export function AdOverlay({ label ="Готовим награду…" }: { label?: string }) {
   return (
     <div
       role="status"
       aria-live="polite"
       className="absolute inset-0 z-[92] flex items-center justify-center bg-ink/75 px-6 backdrop-blur-md"
     >
-      <div className="panel panel-marked px-6 py-5 text-center">
+      <div className="panel px-6 py-5 text-center">
         <span
           aria-hidden
           className="mx-auto block h-7 w-7 animate-spin rounded-[3px] border-2 border-white/15 border-t-honey"
         />
-        <p className="mt-3.5 text-sm font-extrabold">{label}</p>
+        <p className="mt-3.5 text-sm font-medium">{label}</p>
         <p className="mt-1 text-[11px] text-cream/45">Держим искру тёплой</p>
       </div>
     </div>
@@ -138,18 +136,9 @@ export function ChapterSelect({ save, onBack, onPlay }: ChapterSelectProps) {
       className="anim-fade overlay-scroll absolute inset-0 z-20 text-cream"
       style={{
         background:
-          "radial-gradient(110% 85% at 12% 0%, #2c1966 0%, rgba(13,7,34,0.96) 46%, #0b0620 100%)",
+         "radial-gradient(110% 85% at 12% 0%, #2c1966 0%, rgba(13,7,34,0.96) 46%, #0b0620 100%)",
       }}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-[#ff8d64]/12 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 rounded-full bg-[#5b6bff]/12 blur-3xl"
-      />
-
       <div className="relative mx-auto flex min-h-full w-full max-w-6xl flex-col px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
         <header className="flex items-center justify-between gap-4">
           <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
@@ -158,7 +147,7 @@ export function ChapterSelect({ save, onBack, onPlay }: ChapterSelectProps) {
           </button>
           <div className="text-right">
             <div className="index-label">Путь Луми</div>
-            <div className="mt-1.5 font-display text-[11px] font-semibold tabular-nums text-cream/60">
+            <div className="mt-1.5 text-[12px] font-medium tabular-nums text-cream/70">
               {stars}/{maxStars} звёзд · {relics}/{CHAPTERS.length} осколков
             </div>
           </div>
@@ -169,11 +158,11 @@ export function ChapterSelect({ save, onBack, onPlay }: ChapterSelectProps) {
             <div className="index-label">
               <b>02</b>Маршрут
             </div>
-            <h2 className="mt-2.5 font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em] sm:text-4xl">
+            <h2 className="mt-2.5 font-display text-[2rem] font-medium leading-none sm:text-4xl">
               Главы
             </h2>
           </div>
-          <p className="max-w-xs text-[12.5px] leading-relaxed text-cream/50">
+          <p className="max-w-xs text-[13px] leading-relaxed text-cream/70">
             Золотая тропа ведёт к маякам. Сверни на сиреневую, если хочешь найти осколок солнца.
           </p>
         </div>
@@ -205,43 +194,43 @@ export function ChapterSelect({ save, onBack, onPlay }: ChapterSelectProps) {
                       aria-hidden
                       className="chapter-numeral absolute bottom-1.5 left-2.5 z-10 [-webkit-text-stroke:1.5px_rgba(255,244,226,0.9)]"
                     >
-                      {String(chapter.id + 1).padStart(2, "0")}
+                      {String(chapter.id + 1).padStart(2,"0")}
                     </span>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4">
                     <div className="flex items-center gap-2">
                       <span
-                        className="font-display text-[10px] font-semibold uppercase tracking-[0.18em]"
+                        className="text-[12px] font-medium"
                         style={{ color: chapter.accent }}
                       >
                         Глава {chapter.numeral}
                       </span>
                       {unlocked ? (
                         chapterStars > 0 ? (
-                          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-extrabold text-honey">
+                          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-honey">
                             <SparkIcon className="h-3.5 w-3.5" />
                             {chapterStars}/3
                           </span>
                         ) : null
                       ) : (
-                        <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-cream/40">
+                        <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-mediumr text-cream/45">
                           <LockIcon className="h-3.5 w-3.5" />
                           закрыто
                         </span>
                       )}
                     </div>
 
-                    <h3 className="mt-1.5 font-display text-[15px] font-semibold leading-snug sm:text-[1.05rem]">
+                    <h3 className="mt-1.5 text-[15px] font-medium leading-snug sm:text-[1.05rem]">
                       {chapter.title}
                     </h3>
-                    <div className="mt-0.5 text-[11.5px] font-semibold text-cream/45">
+                    <div className="mt-0.5 text-[12px] font-semibold text-cream/45">
                       {chapter.tagline}
                     </div>
-                    <p className="mt-2 hidden text-[12.5px] leading-relaxed text-cream/65 lg:block">
+                    <p className="mt-2 hidden text-[13px] leading-relaxed text-cream/70 lg:block">
                       {overview.description}
                     </p>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-cream/65">
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-cream/70">
                       <span>{overview.stops - 1} путевых фонаря</span>
                       <span className={`inline-flex items-center gap-1 ${record?.relic ? "text-violet" : ""}`}>
                         <RelicIcon className="h-3.5 w-3.5" />
@@ -262,7 +251,7 @@ export function ChapterSelect({ save, onBack, onPlay }: ChapterSelectProps) {
                           {wins > 0 ? "Играть снова" : "Играть"}
                         </button>
                         {bestScore > 0 && (
-                          <p className="mt-2 text-center text-[11px] tabular-nums text-cream/50">
+                          <p className="mt-2 text-center text-[11px] tabular-nums text-cream/70">
                             Лучший счёт: {formatNumber(bestScore)}
                           </p>
                         )}
@@ -273,7 +262,7 @@ export function ChapterSelect({ save, onBack, onPlay }: ChapterSelectProps) {
                           <LockIcon className="h-4 w-4" />
                           Закрыто
                         </button>
-                        <p className="mt-2 text-[11px] leading-snug text-cream/40">
+                        <p className="mt-2 text-[11px] leading-snug text-cream/45">
                           Пройди «{prevChapter?.title ?? "предыдущую главу"}», чтобы открыть.
                         </p>
                       </>
@@ -285,7 +274,7 @@ export function ChapterSelect({ save, onBack, onPlay }: ChapterSelectProps) {
           })}
         </div>
 
-        <p className="mt-6 text-center text-[11.5px] leading-relaxed text-cream/50">
+        <p className="mt-6 text-center text-[12px] leading-relaxed text-cream/70">
           Три звезды даёт глава, в которой собрано не меньше 70% искр и не потеряно ни одного
           сердца.
         </p>
@@ -321,28 +310,28 @@ export function ResultScreen({
   onDouble,
   onShare,
 }: ResultScreenProps) {
-  const isDaily = view.mode === "daily";
+  const isDaily = view.mode ==="daily";
   const won = view.win;
   const isFinalChapter = !isDaily && view.chapterId === CHAPTERS.length - 1;
 
   const heading = won
     ? isFinalChapter
-      ? "Солнце вернулось!"
-      : "Маяк зажжён!"
+       ? "Солнце вернулось"
+      : "Маяк зажжён"
     : isDaily
-      ? "Забег окончен"
-      : "Почти получилось!";
+       ? "Забег окончен"
+      : "Почти получилось";
 
   const kicker = isDaily
-    ? "Вызов дня"
+     ? "Вызов дня"
     : `Глава ${chapter?.numeral ?? ""} · ${chapter?.title ?? ""}`;
 
   const subtitle = won
     ? isFinalChapter
-      ? "Небесный маяк горит, и первые лучи солнца касаются островов. Луми справился."
+       ? "Небесный маяк горит, и первые лучи солнца касаются островов. Луми справился."
       : "Ещё один маяк зажжён, и тьма отступает. Луми стал ближе к солнцу."
     : isDaily
-      ? `Ты прошёл ${formatMeters(view.distance)}. В следующий раз — дальше!`
+      ? `Ты прошёл ${formatMeters(view.distance)}. В следующий раз — дальше`
       : "Тьма оказалась сильнее в этот раз. Но у Луми ещё есть искра — попробуй ещё раз.";
 
   const showNext = won && !isDaily && !!nextChapter;
@@ -384,19 +373,14 @@ export function ResultScreen({
           };
 
   const retryLabel = isDaily
-    ? "Начать заново"
+     ? "Начать заново"
     : won
-      ? "Пройти ещё раз"
+       ? "Пройти ещё раз"
       : "Начать главу заново";
 
   return (
     <div className="result-overlay overlay-scroll anim-fade absolute inset-0 z-40 flex items-start justify-center px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] sm:items-center sm:px-6">
       <div className="relative w-full max-w-3xl">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-16 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,211,107,0.25),rgba(255,211,107,0)_68%)] blur-2xl"
-        />
-
         <div className="anim-rise relative flex flex-col items-center text-center">
           <div
             className={`grid h-12 w-12 place-items-center rounded-md border ${
@@ -408,19 +392,19 @@ export function ResultScreen({
 
           <div className="hero-kicker mt-4">{kicker}</div>
           <h2
-            className={`mt-2.5 max-w-[20ch] font-display text-[1.9rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-balance sm:text-[2.7rem] ${
+            className={`mt-2.5 max-w-[20ch] font-display text-[1.9rem] font-medium leading-[1.05] text-balance sm:text-[2.7rem] ${
               won ? "text-gold" : "text-cream"
             }`}
           >
             {heading}
           </h2>
           <div className="route-line mx-auto mt-4 w-40" />
-          <p className="mt-4 max-w-[38rem] text-[13.5px] leading-relaxed text-cream/60 sm:text-[15px]">
+          <p className="mt-4 max-w-[38rem] text-[14px] leading-relaxed text-cream/70 sm:text-[15px]">
             {subtitle}
           </p>
 
           {view.newBest && (
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-mint/35 bg-mint/10 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-mint">
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-mint/35 bg-mint/10 px-3 py-1 text-[11px] font-medium text-mint">
               <TrophyIcon className="h-3.5 w-3.5" />
               {isDaily ? "Новый рекорд дня" : "Новый лучший счёт главы"}
             </span>
@@ -428,10 +412,10 @@ export function ResultScreen({
 
           {isDaily ? (
             <div className="mt-5">
-              <div className="ticket-number font-display text-[2.9rem] leading-none tracking-[-0.04em] sm:text-[3.7rem]">
+              <div className="ticket-number font-display text-[2.9rem] leading-none sm:text-[3.7rem]">
                 {formatNumber(view.score)}
               </div>
-              <div className="mt-2.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-cream/45">
+              <div className="mt-2.5 text-[11px] font-medium text-cream/45">
                 очков в вызове дня
               </div>
             </div>
@@ -443,8 +427,8 @@ export function ResultScreen({
                   filled={index < view.stars}
                   className={`anim-pop h-11 w-11 sm:h-14 sm:w-14 ${
                     index < view.stars
-                      ? "text-honey drop-shadow-[0_0_18px_rgba(255,190,90,0.6)]"
-                      : "text-cream/15"
+                       ? "text-honey"
+                      : "text-cream/45"
                   }`}
                   style={{ animationDelay: `${index * 0.12}s` }}
                 />
@@ -455,7 +439,7 @@ export function ResultScreen({
           <div className="mt-6 grid w-full grid-cols-2 gap-2.5 sm:mt-7 sm:grid-cols-4 sm:gap-3">
             {tiles.map((tile) => (
               <div key={tile.label} className="panel px-3 py-3 text-center sm:px-4">
-                <div className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-cream/40">
+                <div className="text-[11px] font-medium text-cream/45">
                   {tile.label}
                 </div>
                 <div className="mt-1.5 font-display text-[16px] font-semibold leading-none tabular-nums sm:text-[1.15rem]">
@@ -468,15 +452,15 @@ export function ResultScreen({
           {(view.dustAwarded > 0 || view.relicFound) && (
             <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
               {view.dustAwarded > 0 && (
-                <span className="inline-flex items-center gap-2 rounded-md border border-honey/30 bg-honey/10 px-4 py-2 text-[13px] font-extrabold text-honey">
+                <span className="inline-flex items-center gap-2 rounded-md border border-honey/30 bg-honey/10 px-4 py-2 text-[13px] font-medium text-honey">
                   <DustIcon className="h-4 w-4" />
-                  Награда: +{formatNumber(view.dustAwarded)} пыли {view.doubled && <span className="text-honey/70">×2</span>}
+                  Награда: +{formatNumber(view.dustAwarded)} пыли {view.doubled && <span className="text-honey">×2</span>}
                 </span>
               )}
               {view.relicFound && (
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-violet">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-violet">
                   <RelicIcon className="h-4 w-4" />
-                  {view.relicAwarded ? `Осколок в коллекции (+${RELIC_DUST} пыли)` : won ? "Осколок уже в коллекции" : "Осколок с тобой. Донеси до маяка!"}
+                  {view.relicAwarded ? `Осколок в коллекции (+${RELIC_DUST} пыли)` : won ? "Осколок уже в коллекции" : "Осколок с тобой — донеси до маяка"}
                 </span>
               )}
             </div>
@@ -494,7 +478,7 @@ export function ResultScreen({
             </button>
 
             {showRevive && (
-              <p className="text-[11.5px] leading-relaxed text-cream/45">
+              <p className="text-[12px] leading-relaxed text-cream/45">
                 {freeContinue ? "Три сердца восстановятся, собранные искры останутся с тобой." : "Короткая реклама вернёт Луми три сердца."}
               </p>
             )}
@@ -546,13 +530,13 @@ export function ResultScreen({
           </div>
 
           {showNext && nextChapter && (
-            <p className="mt-3 text-[11.5px] font-semibold text-cream/40">
+            <p className="mt-3 text-[12px] font-semibold text-cream/45">
               Дальше: глава {nextChapter.numeral} · {nextChapter.title}
             </p>
           )}
 
           {!isDaily && won && view.stars < 3 && (
-            <p className="mt-3 max-w-md text-[11.5px] leading-relaxed text-cream/40">
+            <p className="mt-3 max-w-md text-[12px] leading-relaxed text-cream/45">
               Три звезды даёт глава, в которой собрано не меньше 70% искр и не потеряно ни одного
               сердца.
             </p>

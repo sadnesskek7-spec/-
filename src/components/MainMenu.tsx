@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from"react";
 
-import { CHAPTERS, THEMES } from "@/game/content";
+import { CHAPTERS, THEMES } from"@/game/content";
 import {
   formatNumber,
   giftPreview,
@@ -10,16 +10,14 @@ import {
   todayKeyUTC,
   totalStars,
   type SaveData,
-} from "@/lib/progress";
-import type { LeaderboardEntry } from "@/lib/yandex";
+} from"@/lib/progress";
+import type { LeaderboardEntry } from"@/lib/yandex";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
   BoltIcon,
-  CalendarIcon,
   ClockIcon,
   CloseIcon,
-  DustIcon,
   ExpandIcon,
   GiftIcon,
   HeartIcon,
@@ -28,8 +26,7 @@ import {
   SoundOffIcon,
   SoundOnIcon,
   SparkIcon,
-  TrophyIcon,
-} from "./icons";
+} from"./icons";
 
 export interface MainMenuProps {
   save: SaveData;
@@ -72,16 +69,10 @@ export function MainMenu({
     <div className="menu-overlay anim-fade">
       <header className="safe-top relative z-10 flex items-center justify-between gap-3 px-5 sm:px-8 lg:px-12">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-md border border-honey/40 bg-honey/10 text-honey">
-            <SparkIcon className="h-5 w-5" />
-          </span>
+          <SparkIcon className="h-6 w-6 text-honey" aria-hidden />
           <div className="leading-none">
-            <div className="font-display text-[11px] font-semibold uppercase tracking-[0.22em] text-cream">
-              Луми
-            </div>
-            <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cream/45">
-              Хранитель искр
-            </div>
+            <div className="font-display text-[16px] font-medium text-cream">Луми</div>
+            <div className="mt-1 text-[12px] text-cream/45">Хранитель искр</div>
           </div>
         </div>
 
@@ -151,12 +142,12 @@ export function MainMenu({
                 <button
                   type="button"
                   onClick={() => setHowToOpen(true)}
-                  className="inline-flex items-center gap-1.5 font-bold text-cream/60 transition hover:text-honey"
+                  className="inline-flex items-center gap-1.5 font-medium text-cream/70 transition hover:text-honey"
                 >
                   <InfoIcon className="h-4 w-4" />
                   Как играть
                 </button>
-                <span className="text-cream/40">
+                <span className="text-cream/45">
                   Новый маршрут каждый день — вызов дня
                 </span>
               </div>
@@ -216,7 +207,7 @@ export function MainMenu({
         </div>
       </main>
 
-      <footer className="relative z-10 px-5 pb-4 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-cream/30 sm:px-8 lg:px-12">
+      <footer className="relative z-10 px-5 pb-4 text-[11px] font-semibold text-cream/45 sm:px-8 lg:px-12">
         Сохранение — на этом устройстве
       </footer>
 
@@ -231,7 +222,7 @@ function DailyTicket({
   bestScore,
   themeLabel,
   onPlay,
-  className = "",
+  className ="",
 }: {
   bestScore: number;
   themeLabel: string;
@@ -248,7 +239,7 @@ function DailyTicket({
   const hours = Math.floor(remaining / 3_600_000);
   const minutes = Math.floor((remaining % 3_600_000) / 60_000);
   const seconds = Math.floor((remaining % 60_000) / 1000);
-  const countdown = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const countdown = `${String(hours).padStart(2,"0")}:${String(minutes).padStart(2,"0")}:${String(seconds).padStart(2,"0")}`;
 
   return (
     <section className={`ticket ${className}`}>
@@ -257,7 +248,7 @@ function DailyTicket({
           <span className="index-label">
             <b>02</b>Вызов дня
           </span>
-          <span className="inline-flex items-center gap-1.5 font-display text-[11px] font-semibold tabular-nums text-honey">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium tabular-nums text-honey">
             <ClockIcon className="h-3.5 w-3.5" />
             {countdown}
           </span>
@@ -265,28 +256,27 @@ function DailyTicket({
 
         <div className="mt-3 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="truncate font-display text-[15px] font-semibold leading-snug text-cream">
+            <div className="truncate text-[15px] font-medium leading-snug text-cream">
               «{themeLabel}»
             </div>
-            <p className="mt-1 text-[12px] leading-snug text-cream/55">
+            <p className="mt-1 text-[13px] leading-snug text-cream/70">
               Бесконечный забег. Маршрут меняется каждый день.
             </p>
           </div>
-          <CalendarIcon className="h-8 w-8 shrink-0 text-cream/20" aria-hidden />
         </div>
 
         <div className="route-line mt-4" />
 
         <div className="mt-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-cream/40">
+            <div className="text-[11px] font-medium text-cream/45">
               {bestScore > 0 ? "Рекорд дня" : "Рекорда пока нет"}
             </div>
             <div className="ticket-number mt-1 text-[1.7rem] leading-none">
               {bestScore > 0 ? formatNumber(bestScore) : "—"}
             </div>
           </div>
-          <button type="button" onClick={onPlay} className="btn btn-mint btn-sm shrink-0">
+          <button type="button" onClick={onPlay} className="btn btn-ghost btn-sm shrink-0">
             Бежать
             <ArrowRightIcon className="h-4 w-4" />
           </button>
@@ -302,7 +292,7 @@ function StatsLedger({
   save,
   giftAmount,
   onGift,
-  className = "",
+  className ="",
 }: {
   save: SaveData;
   giftAmount: number | null;
@@ -314,28 +304,27 @@ function StatsLedger({
   const maxStars = CHAPTERS.length * 3;
 
   return (
-    <section className={`panel panel-marked px-4 py-4 sm:px-5 ${className}`}>
+    <section className={`panel px-4 py-4 sm:px-5 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <span className="index-label">
           <b>03</b>Хранитель
         </span>
-        <DustIcon className="h-4 w-4 text-honey" aria-hidden />
       </div>
 
       <div className="mt-2.5 flex items-baseline justify-between gap-2">
-        <span className="font-display text-[15px] font-semibold text-cream">
+        <span className="text-[15px] font-medium text-cream">
           Уровень {level.level}
         </span>
-        <span className="text-[11.5px] font-bold text-cream/50">{level.title}</span>
+        <span className="text-[12px] font-medium text-cream/70">{level.title}</span>
       </div>
 
       <div className="mt-2.5 h-1.5 overflow-hidden rounded-sm bg-white/10">
         <div
-          className="h-full bg-honey transition-[width] duration-700"
-          style={{ width: `${Math.round(level.progress * 100)}%` }}
+          className="h-full origin-left bg-honey transition-transform duration-500"
+          style={{ transform: `scaleX(${level.progress})` }}
         />
       </div>
-      <div className="mt-1.5 text-[10.5px] font-semibold text-cream/40">
+      <div className="mt-1.5 text-[11px] font-semibold text-cream/45">
         {level.nextAt !== null
           ? `До следующего уровня: ${formatNumber(level.nextAt - save.dust)} пыли`
           : "Максимальный уровень"}
@@ -374,7 +363,7 @@ function StatsLedger({
 
 function LeaderboardLedger({
   entries,
-  className = "",
+  className ="",
 }: {
   entries: LeaderboardEntry[];
   className?: string;
@@ -385,20 +374,19 @@ function LeaderboardLedger({
         <span className="index-label">
           <b>04</b>Рейтинг
         </span>
-        <TrophyIcon className="h-3.5 w-3.5 text-honey/80" aria-hidden />
       </div>
 
       <ol className="ledger mt-2">
         {entries.slice(0, 5).map((entry) => (
           <li key={`${entry.rank}-${entry.name}`} className="ledger-row gap-2">
             <span
-              className={`w-6 shrink-0 font-display text-[12px] font-semibold tabular-nums ${
-                entry.rank <= 3 ? "text-honey" : "text-cream/35"
+              className={`w-6 shrink-0 text-[12px] font-medium tabular-nums ${
+                entry.rank <= 3 ? "text-honey" : "text-cream/45"
               }`}
             >
               {entry.rank}
             </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-cream/85">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-cream">
               {entry.name}
             </span>
             <span className="ledger-value text-[13px]">{formatNumber(entry.score)}</span>
@@ -441,7 +429,7 @@ const HOW_TO_STEPS = [
 function HowToModal({ isTouch, onClose }: { isTouch: boolean; onClose: () => void }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key ==="Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -450,7 +438,7 @@ function HowToModal({ isTouch, onClose }: { isTouch: boolean; onClose: () => voi
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
-        className="modal-panel panel-marked"
+        className="modal-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="howto-title"
@@ -459,7 +447,7 @@ function HowToModal({ isTouch, onClose }: { isTouch: boolean; onClose: () => voi
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="hero-kicker">Шпаргалка</div>
-            <h2 id="howto-title" className="mt-1.5 font-display text-xl font-semibold sm:text-2xl">
+            <h2 id="howto-title" className="mt-1.5 text-xl font-medium sm:text-2xl">
               Как играть
             </h2>
           </div>
@@ -489,20 +477,20 @@ function HowToModal({ isTouch, onClose }: { isTouch: boolean; onClose: () => voi
                 <step.icon className="h-4.5 w-4.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[13.5px] font-extrabold">{step.title}</div>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-cream/65">{step.text}</p>
+                <div className="text-[14px] font-medium">{step.title}</div>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-cream/70">{step.text}</p>
               </div>
             </li>
           ))}
         </ul>
 
         <div className="mt-4 rounded-md border border-white/10 bg-white/[0.04] p-3.5">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-honey">
+          <div className="flex items-center gap-2 text-[11px] font-medium text-honey">
             <BoltIcon className="h-4 w-4" />
             Управление
           </div>
           {isTouch ? (
-            <p className="mt-2 text-[13px] leading-relaxed text-cream/75">
+            <p className="mt-2 text-[13px] leading-relaxed text-cream">
               Слева — джойстик для бега. Справа — большая кнопка прыжка (в воздухе она делает
               второй прыжок) и кнопка рывка.
             </p>
@@ -532,7 +520,7 @@ function HowToModal({ isTouch, onClose }: { isTouch: boolean; onClose: () => voi
         </div>
 
         <button type="button" className="btn btn-primary btn-lg btn-block mt-5" onClick={onClose}>
-          Понятно, вперёд!
+          Понятно, вперёд
         </button>
       </div>
     </div>

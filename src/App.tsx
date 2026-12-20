@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from"react";
 
-import { GameHud } from "@/components/GameHud";
-import { MainMenu } from "@/components/MainMenu";
+import { GameHud } from"@/components/GameHud";
+import { MainMenu } from"@/components/MainMenu";
 import {
   AdOverlay,
   ChapterSelect,
@@ -9,16 +9,16 @@ import {
   LoadingScreen,
   ResultScreen,
   Toast,
-} from "@/components/Overlays";
-import { CHAPTERS, THEMES } from "@/game/content";
-import { GameEngine } from "@/game/engine";
+} from"@/components/Overlays";
+import { CHAPTERS, THEMES } from"@/game/content";
+import { GameEngine } from"@/game/engine";
 import {
   TOTAL_CHAPTERS,
   createEmptyHud,
   type HudState,
   type RunConfig,
   type RunResult,
-} from "@/game/types";
+} from"@/game/types";
 import {
   applyDoubleDust,
   claimGift,
@@ -33,7 +33,7 @@ import {
   todayKeyUTC,
   type ResultView,
   type SaveData,
-} from "@/lib/progress";
+} from"@/lib/progress";
 import {
   fetchLeaderboard,
   gameplayStart,
@@ -47,9 +47,9 @@ import {
   startYandexInit,
   submitLeaderboardScore,
   type LeaderboardEntry,
-} from "@/lib/yandex";
+} from"@/lib/yandex";
 
-type Screen = "loading" | "menu" | "chapters" | "game" | "result" | "error";
+type Screen ="loading" |"menu" |"chapters" |"game" |"result" |"error";
 
 const AD_COOLDOWN_MS = 90_000;
 
@@ -78,7 +78,7 @@ export default function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isTouch, setIsTouch] = useState<boolean>(
     () =>
-      typeof window !== "undefined" &&
+      typeof window !=="undefined" &&
       (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0),
   );
 
@@ -106,13 +106,13 @@ export default function App() {
     (touch: boolean) => {
       try {
         if (window.localStorage.getItem("lumi.hint.v1")) return;
-        window.localStorage.setItem("lumi.hint.v1", "1");
+        window.localStorage.setItem("lumi.hint.v1","1");
       } catch {
         /* storage blocked — just show the hint */
       }
       showToast(
         touch
-          ? "Слева — движение, справа — прыжок и рывок. В воздухе прыгни ещё раз!"
+           ? "Слева — движение, справа — прыжок и рывок. В воздухе прыгни ещё раз"
           : "WASD — движение · Пробел — прыжок (дважды в воздухе) · Shift — рывок",
         5600,
       );
@@ -134,7 +134,7 @@ export default function App() {
 
   const pauseGame = useCallback(() => {
     const engine = engineRef.current;
-    if (!engine || screenRef.current !== "game" || engine.isPaused()) return;
+    if (!engine || screenRef.current !=="game" || engine.isPaused()) return;
     engine.setPaused(true);
     setPaused(true);
     gameplayStop();
@@ -149,14 +149,14 @@ export default function App() {
   }, []);
 
   const togglePauseRequest = useCallback(() => {
-    if (screenRef.current !== "game") return;
+    if (screenRef.current !=="game") return;
     if (engineRef.current?.isPaused()) resumeGame();
     else pauseGame();
   }, [pauseGame, resumeGame]);
 
   const handleRunEnd = useCallback(
     (raw: RunResult) => {
-      if (screenRef.current !== "game") return;
+      if (screenRef.current !=="game") return;
 
       const settled = settleRun(raw, saveRef.current);
       if (settled.save !== saveRef.current) commitSave(settled.save);
@@ -166,7 +166,7 @@ export default function App() {
       goScreen("result");
       gameplayStop();
 
-      if (raw.mode === "daily") {
+      if (raw.mode ==="daily") {
         void (async () => {
           await submitLeaderboardScore(settled.save.daily.bestScore);
           const entries = await fetchLeaderboard();
@@ -192,7 +192,7 @@ export default function App() {
       setPaused(false);
       goScreen("game");
       gameplayStart();
-      if (config.mode === "daily") showRunHint(isTouch);
+      if (config.mode ==="daily") showRunHint(isTouch);
     },
     [goScreen, isTouch, showRunHint],
   );
@@ -244,7 +244,7 @@ export default function App() {
 
     const config = runConfigRef.current;
     if (config) {
-      startRun(config.mode === "daily" ? makeDailyConfig() : makeCampaignConfig(config.chapterId));
+      startRun(config.mode ==="daily" ? makeDailyConfig() : makeCampaignConfig(config.chapterId));
     }
 
     busyRef.current = false;
@@ -266,7 +266,7 @@ export default function App() {
     const engine = engineRef.current;
     if (!view || !engine || !view.canRevive || busyRef.current) return;
 
-    if (view.mode === "campaign") {
+    if (view.mode ==="campaign") {
       if (!engine.revive()) return;
       setResult(null);
       resultRef.current = null;
@@ -317,7 +317,7 @@ export default function App() {
       resultRef.current = next.view;
       commitSave(next.save);
       setResult(next.view);
-      showToast("Пыль удвоена!");
+      showToast("Пыль удвоена");
     } else {
       showToast("Не удалось показать рекламу. Попробуй ещё раз.");
     }
@@ -346,7 +346,7 @@ export default function App() {
     const config = runConfigRef.current;
     if (!config) return;
     setPaused(false);
-    startRun(config.mode === "daily" ? makeDailyConfig() : makeCampaignConfig(config.chapterId));
+    startRun(config.mode ==="daily" ? makeDailyConfig() : makeCampaignConfig(config.chapterId));
   }, [startRun]);
 
   const handleExitFromPause = useCallback(() => {
@@ -403,9 +403,9 @@ export default function App() {
     if (!view) return;
 
     const chapter = CHAPTERS[Math.min(view.themeIndex, CHAPTERS.length - 1)] ?? CHAPTERS[0];
-    const title = "Луми: Хранитель искр";
+    const title ="Луми: Хранитель искр";
     const text =
-      view.mode === "daily"
+      view.mode ==="daily"
         ? `«Луми: Хранитель искр» — мой результат в вызове дня: ${formatNumber(view.score)} очков и ${formatMeters(view.distance)}. А ты сможешь дальше?`
         : view.win
           ? `Я зажёг маяк в главе «${chapter?.title ?? "Луми"}»! ${formatNumber(view.score)} очков, ${view.stars} из 3 звёзд${view.relicFound ? " и осколок солнца" : ""}. Помоги Луми вернуть солнце!`
@@ -417,21 +417,21 @@ export default function App() {
     };
 
     try {
-      if (typeof nav.share === "function") {
+      if (typeof nav.share ==="function") {
         await nav.share({ title, text, url });
         return;
       }
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(`${text} ${url}`);
-        showToast("Текст и ссылка скопированы!");
+        showToast("Текст и ссылка скопированы");
         return;
       }
-      window.prompt("Скопируй и поделись результатом:", `${text} ${url}`);
+      window.prompt("Скопируй и поделись результатом: ", `${text} ${url}`);
     } catch (error) {
-      if ((error as { name?: string } | null)?.name === "AbortError") return;
+      if ((error as { name?: string } | null)?.name ==="AbortError") return;
       try {
         await navigator.clipboard.writeText(`${text} ${url}`);
-        showToast("Текст и ссылка скопированы!");
+        showToast("Текст и ссылка скопированы");
       } catch {
         showToast("Не удалось скопировать текст");
       }
@@ -467,7 +467,7 @@ export default function App() {
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.hidden) {
-        if (screenRef.current === "game" && !engineRef.current?.isPaused()) pauseGame();
+        if (screenRef.current ==="game" && !engineRef.current?.isPaused()) pauseGame();
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -510,7 +510,7 @@ export default function App() {
 
     void Promise.all([fontsReady, minDelay]).then(() => {
       if (cancelled) return;
-      if (screenRef.current === "loading") goScreen("menu");
+      if (screenRef.current ==="loading") goScreen("menu");
       bootedRef.current = true;
       notifyLoadingReady();
     });
@@ -525,9 +525,9 @@ export default function App() {
           const currentScreen = screenRef.current;
           if (
             remote !== null &&
-            (currentScreen === "loading" ||
-              currentScreen === "menu" ||
-              currentScreen === "chapters")
+            (currentScreen ==="loading" ||
+              currentScreen ==="menu" ||
+              currentScreen ==="chapters")
           ) {
             const local = saveRef.current;
             const merged = pickNewerSave(local, remote);
@@ -568,9 +568,9 @@ export default function App() {
   // ------------------------------------------------------------------- derived
 
   const mode = runConfig?.mode ?? "campaign";
-  let titleLine = "";
+  let titleLine ="";
   if (runConfig) {
-    if (runConfig.mode === "campaign") {
+    if (runConfig.mode ==="campaign") {
       const chapter = CHAPTERS[runConfig.chapterId] ?? CHAPTERS[0];
       titleLine = `Глава ${chapter.numeral} · ${chapter.title}`;
     } else {
@@ -579,12 +579,12 @@ export default function App() {
   }
 
   const resultChapter = result
-    ? result.mode === "campaign"
+    ? result.mode ==="campaign"
       ? (CHAPTERS[result.chapterId] ?? CHAPTERS[0])
       : (CHAPTERS[result.themeIndex] ?? CHAPTERS[0])
     : null;
   const nextChapter =
-    result && result.mode === "campaign" && result.chapterId + 1 < CHAPTERS.length
+    result && result.mode ==="campaign" && result.chapterId + 1 < CHAPTERS.length
       ? (CHAPTERS[result.chapterId + 1] ?? null)
       : null;
 
@@ -596,7 +596,7 @@ export default function App() {
       <div className="game-vignette" aria-hidden />
       <div className="game-grain" aria-hidden />
 
-      {screen === "menu" && (
+      {screen ==="menu" && (
         <MainMenu
           save={save}
           leaderboard={leaderboard}
@@ -613,7 +613,7 @@ export default function App() {
         />
       )}
 
-      {screen === "chapters" && (
+      {screen ==="chapters" && (
         <ChapterSelect
           save={save}
           onBack={() => goScreen("menu")}
@@ -621,7 +621,7 @@ export default function App() {
         />
       )}
 
-      {screen === "game" && engine && (
+      {screen ==="game" && engine && (
         <GameHud
           engine={engine}
           hud={hud}
@@ -638,7 +638,7 @@ export default function App() {
         />
       )}
 
-      {screen === "result" && result && (
+      {screen ==="result" && result && (
         <ResultScreen
           view={result}
           chapter={resultChapter}
@@ -665,8 +665,8 @@ export default function App() {
         />
       )}
 
-      {screen === "loading" && <LoadingScreen />}
-      {screen === "error" && <ErrorScreen onRetry={() => window.location.reload()} />}
+      {screen ==="loading" && <LoadingScreen />}
+      {screen ==="error" && <ErrorScreen onRetry={() => window.location.reload()} />}
       {busy && <AdOverlay />}
 
       {toast && <Toast key={toast.id} text={toast.text} />}
