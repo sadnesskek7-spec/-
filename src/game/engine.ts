@@ -75,7 +75,9 @@ const JUMP_BUFFER_TIME = 0.13;
 const COYOTE_TIME = 0.1;
 const FOOT_PAD = 0.32;
 const MAX_REVIVES = 1;
-const MAX_PARTICLES = 150;
+const MAX_PARTICLES = 300;
+const GHOST_COUNT = 6;
+const RING_COUNT = 14;
 const TAU = Math.PI * 2;
 
 type GameState = "attract" | "playing" | "won" | "dead";
@@ -240,6 +242,12 @@ interface RingFx {
   size: number;
 }
 
+/** One fading dash afterimage: body + head silhouette on an additive mat. */
+interface GhostFx {
+  group: THREE.Group;
+  mat: THREE.MeshBasicMaterial;
+}
+
 interface PlayerRig {
   flame: THREE.Sprite;
   root: THREE.Group;
@@ -356,6 +364,9 @@ const GRADE_SHADER = {
     uAberration: { value: 0.0011 },
     uGain: { value: new THREE.Vector3(1.04, 1.0, 0.94) },
     uLift: { value: new THREE.Vector3(0.02, 0.008, 0.036) },
+    uRadial: { value: 0 },
+    uFlash: { value: new THREE.Color(1, 1, 1) },
+    uFlashAmount: { value: 0 },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -372,10 +383,26 @@ const GRADE_SHADER = {
     uniform float uAberration;
     uniform vec3 uGain;
     uniform vec3 uLift;
+    uniform float uRadial;
+    uniform vec3 uFlash;
+    uniform float uFlashAmount;
     varying vec2 vUv;
 
     float grainHash(vec2 p) {
       return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    // Scene fetch with a radial zoom-blur: taps march from the pixel toward
+    // the centre, so a dash reads as rushing through the frame. Falls back to
+    // a single tap when idle, keeping the everyday path free.
+    vec3 scene(vec2 uv) {
+      if (uRadial < 0.002) return texture2D(tDiffuse, uv).rgb;
+      vec2 delta = (vec2(0.5) - uv) * uRadial;
+      vec3 sum = texture2D(tDiffuse, uv).rgb;
+      sum += texture2D(tDiffuse, uv + delta * 0.33).rgb;
+      sum += texture2D(tDiffuse, uv + delta * 0.66).rgb;
+      sum += texture2D(tDiffuse, uv + delta).rgb;
+      return sum * 0.25;
     }
 
     void main() {
@@ -383,9 +410,9 @@ const GRADE_SHADER = {
       float r2 = dot(c, c);
       vec2 shift = c * (uAberration * (0.35 + r2 * 2.4));
       vec3 col;
-      col.r = texture2D(tDiffuse, vUv + shift).r;
-      col.g = texture2D(tDiffuse, vUv).g;
-      col.b = texture2D(tDiffuse, vUv - shift).b;
+      col.r = scene(vUv + shift).r;
+      col.g = scene(vUv).g;
+      col.b = scene(vUv - shift).b;
 
       // Display-space grade. The S-curve adds depth in the mid-tones while the
       // tinted lift warms the shadows and the gain stays neutral up high, so
@@ -400,6 +427,10 @@ const GRADE_SHADER = {
 
       float grain = grainHash(gl_FragCoord.xy + fract(uTime) * 97.0) - 0.5;
       col += grain * uGrain * (1.0 - lum * 0.6);
+
+      // Event flash sits above the grade: damage reddens, pickups glow gold,
+      // the finish line washes the frame in warm white.
+      col = mix(col, uFlash, clamp(uFlashAmount, 0.0, 1.0));
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }
   `,
@@ -443,6 +474,16 @@ export class GameEngine {
   private ringGeo: THREE.RingGeometry | null = null;
   private ringCursor = 0;
   private camTilt = 0;
+
+  // --- VFX state: dash afterimages, screen flash, radial rush, timers ---
+  private readonly ghosts: GhostFx[] = [];
+  private ghostCursor = 0;
+  private ghostGeoBody: THREE.SphereGeometry | null = null;
+  private ghostGeoHead: THREE.SphereGeometry | null = null;
+  private fxRadial = 0;
+  private fxFlash = 0;
+  private readonly fxFlashColor = new THREE.Color(1, 1, 1);
+  private readonly scheduled: { at: number; run: () => void }[] = [];
   private readonly enemyKit: EnemyKit;
   private readonly enemyGroup: THREE.Group;
 
@@ -511,6 +552,7 @@ export class GameEngine {
   private facing = 0;
   private runPhase = 0;
   private dashTrailTimer = 0;
+  private runDustTimer = 0;
   private jumpQueued = false;
   private dashQueued = false;
   private readonly keys = new Set<string>();
@@ -624,6 +666,34 @@ export class GameEngine {
       if (obj instanceof THREE.Mesh) obj.castShadow = true;
     });
     this.scene.add(this.playerRoot);
+
+    // Dash afterimages: a small ring of additive mint silhouettes dropped at
+    // the hero's past positions. Slightly smaller than the rig so a trailing
+    // ghost never z-fights the real body it overlaps.
+    this.ghostGeoBody = new THREE.SphereGeometry(1, 10, 8);
+    this.ghostGeoHead = new THREE.SphereGeometry(1, 12, 9);
+    for (let i = 0; i < GHOST_COUNT; i += 1) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x9ff5e6,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      mat.toneMapped = false;
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(this.ghostGeoBody, mat);
+      body.position.y = 0.62;
+      body.scale.set(0.34, 0.39, 0.31);
+      const head = new THREE.Mesh(this.ghostGeoHead, mat);
+      head.position.set(0, 1.06, -0.02);
+      head.scale.set(0.36, 0.33, 0.33);
+      group.add(body, head);
+      group.visible = false;
+      group.renderOrder = 1;
+      this.scene.add(group);
+      this.ghosts.push({ group, mat });
+    }
 
     // Soft contact shadow: the glow sprite's radial alpha fades the disc out
     // at the rim, so Lumi lands on a gradient instead of a hard circle.
@@ -889,6 +959,14 @@ export class GameEngine {
     disposeObject3D(this.playerRoot);
     disposeObject3D(this.shadow);
     disposeObject3D(this.particlePoints);
+    for (const ghost of this.ghosts) {
+      this.scene.remove(ghost.group);
+      ghost.mat.dispose();
+    }
+    this.ghosts.length = 0;
+    this.ghostGeoBody?.dispose();
+    this.ghostGeoHead?.dispose();
+    this.scheduled.length = 0;
 
     const kit = this.enemyKit;
     kit.bodyGeo.dispose();
@@ -1071,10 +1149,33 @@ export class GameEngine {
     this.updateCamera(worldDt);
     this.updateSkyAndMotes(this.animTime);
     if (worldDt > 0) this.updateRings(worldDt);
+    this.updateGhosts(worldDt);
+    if (worldDt > 0) {
+      // Scheduled VFX (win fireworks) fire against the animation clock.
+      if (this.scheduled.length > 0) {
+        for (let i = this.scheduled.length - 1; i >= 0; i -= 1) {
+          const item = this.scheduled[i];
+          if (item && this.animTime >= item.at) {
+            this.scheduled.splice(i, 1);
+            item.run();
+          }
+        }
+      }
+      // Radial rush follows the dash; flashes decay fast after each pop.
+      const radialTarget = this.dashTime > 0 && this.state === "playing" ? 0.065 : 0;
+      this.fxRadial = damp(this.fxRadial, radialTarget, 11, worldDt);
+      this.fxFlash = Math.max(0, this.fxFlash - worldDt * 2.6);
+    }
     this.windUniform.value = this.animTime;
     this.updateLightRig();
 
-    if (this.gradePass) this.gradePass.uniforms.uTime.value = this.animTime;
+    if (this.gradePass) {
+      const grade = this.gradePass.uniforms;
+      grade.uTime.value = this.animTime;
+      grade.uRadial.value = this.fxRadial;
+      grade.uFlashAmount.value = this.fxFlash;
+      (grade.uFlash.value as THREE.Color).copy(this.fxFlashColor);
+    }
 
     if (this.composer && this.quality > 0) this.composer.render(rawDt);
     else this.renderer.render(this.scene, this.camera);
@@ -1148,16 +1249,20 @@ export class GameEngine {
         this.dashCooldown = DASH_COOLDOWN;
         this.dashTrailTimer = 0;
         this.sfx.dash();
+        // Pop on ignition: shockwave ring, mint flash and a wider burst.
+        this.spawnRing(this.pos.x, this.pos.y + 0.08, this.pos.z, "#8ff1dd", 1.7, 0.34);
         this.spawnBurst(
           this.pos.x,
           this.pos.y + 0.7,
           this.pos.z,
-          6,
+          12,
           "#8ff1dd",
-          0.9,
-          0.3,
+          1.4,
+          0.34,
           -0.4,
         );
+        this.flash("#c9fff4", 0.2);
+        this.camShake = Math.max(this.camShake, 0.1);
       }
     }
 
@@ -1196,14 +1301,22 @@ export class GameEngine {
         this.jumpBuffer = 0;
         this.landTimer = 0;
         this.sfx.jump();
-        this.spawnBurst(this.pos.x, this.pos.y + 0.08, this.pos.z, 5, "#ffe9c0", 0.9, 0.24, -1.2);
+        this.spawnRing(this.pos.x, this.pos.y + 0.06, this.pos.z, "#ffe9c0", 1.0, 0.3);
+        this.spawnBurst(this.pos.x, this.pos.y + 0.08, this.pos.z, 7, "#ffe9c0", 1.1, 0.26, -1.2);
       } else if (this.jumpsUsed < 2) {
         this.jumpsUsed = Math.min(2, this.jumpsUsed + 1);
         this.vel.y = DOUBLE_JUMP_VELOCITY;
         this.jumpBuffer = 0;
         this.sfx.doubleJump();
-        this.spawnRing(this.pos.x, this.pos.y + 0.1, this.pos.z, "#a6fff1", 1.35, 0.4);
-        this.spawnBurst(this.pos.x, this.pos.y + 0.12, this.pos.z, 12, "#a6fff1", 1.7, 0.38, -0.7);
+        // Double jump: a wide mid-air shockwave plus a taller echo ring that
+        // blooms a beat later, and a mint flash to sell the flip.
+        this.spawnRing(this.pos.x, this.pos.y + 0.1, this.pos.z, "#a6fff1", 2.0, 0.44);
+        this.spawnBurst(this.pos.x, this.pos.y + 0.12, this.pos.z, 18, "#a6fff1", 2.1, 0.42, -0.7);
+        this.schedule(0.07, () => {
+          if (this.state !== "playing") return;
+          this.spawnRing(this.pos.x, this.pos.y + 0.34, this.pos.z, "#e5fffa", 2.7, 0.4);
+        });
+        this.flash("#d7fff5", 0.13);
       }
     }
 
@@ -1219,13 +1332,15 @@ export class GameEngine {
       this.dashTrailTimer -= dt;
       if (this.dashTrailTimer <= 0) {
         this.dashTrailTimer = 0.026;
+        // Afterimage every tick, doubled sparkle trail behind the hero.
+        this.dropGhost();
         this.spawnBurst(
           this.pos.x - this.dashDir.x * 0.25,
           this.pos.y + 0.65,
           this.pos.z - this.dashDir.z * 0.25,
-          1,
-          "#8ff1dd",
-          0.35,
+          2,
+          Math.random() < 0.3 ? "#ffffff" : "#8ff1dd",
+          0.4,
           0.3,
           0.2,
         );
@@ -1352,7 +1467,8 @@ export class GameEngine {
     this.coyote = 0;
     this.landTimer = 0.2;
     this.dashTime = 0;
-    this.camShake = Math.max(this.camShake, 0.09);
+    // Harder landings shake the camera further and kick up a wider dust ring.
+    this.camShake = Math.max(this.camShake, clamp(0.06 + impact * 0.016, 0.06, 0.32));
 
     this.vel.y = 0;
     if (armPlate(this.coursePlatforms.get(isl.index), this.elapsed)) this.sfx.glass(false);
@@ -1363,12 +1479,14 @@ export class GameEngine {
       this.dashCooldown = 0;
       this.sfx.checkpoint();
       this.spawnRing(isl.x, isl.y + 0.07, isl.z, "#7af3db", 3.3, 0.72);
+      this.spawnRing(isl.x, isl.y + 0.16, isl.z, "#d8fff6", 2.1, 0.55);
       this.notifyCourse("checkpoint");
     }
     if (this.invuln <= 0) {
-      this.spawnBurst(this.pos.x, isl.y + 0.04, this.pos.z, 4, "#ffe9c9", 0.7, 0.25, -1.0);
-      if (impact > 9) {
-        this.spawnRing(this.pos.x, isl.y + 0.05, this.pos.z, "#fff1d6", 1.1 + impact * 0.05, 0.42);
+      this.spawnBurst(this.pos.x, isl.y + 0.04, this.pos.z, 5, "#ffe9c9", 0.8, 0.28, -1.0);
+      if (impact > 5.5) {
+        this.spawnRing(this.pos.x, isl.y + 0.05, this.pos.z, "#fff1d6", 0.9 + impact * 0.06, 0.46);
+        this.spawnBurst(this.pos.x, isl.y + 0.05, this.pos.z, Math.round(impact * 1.4), "#ffe4bb", 1.1 + impact * 0.05, 0.36, -1.4);
       }
     }
   }
@@ -1436,7 +1554,9 @@ export class GameEngine {
     this.camShake = Math.max(this.camShake, 0.42);
     this.sfx.hurt();
     this.spawnRing(this.pos.x, this.pos.y + 0.4, this.pos.z, "#ff8b9b", 1.9, 0.45);
-    this.spawnBurst(this.pos.x, this.pos.y + 0.8, this.pos.z, 14, "#ff8b9b", 2.3, 0.5, -2.9);
+    this.spawnBurst(this.pos.x, this.pos.y + 0.8, this.pos.z, 18, "#ff8b9b", 2.5, 0.55, -2.9);
+    // Hard red wash so a hit can never go unnoticed.
+    this.flash("#ff4f66", 0.5);
 
     if (this.hearts <= 0) {
       if (reason === "fall") this.placeAtIsland(this.safeIsland, 0);
@@ -1485,24 +1605,48 @@ export class GameEngine {
         this.score += this.hearts * 80 + Math.max(0, Math.round((this.parTime - this.elapsed) * 4));
       }
       this.sfx.win();
+      this.flash("#fff6e8", 0.42);
+      // Snapshot the goal position: scheduled shells read it later, when the
+      // beacon (or the hero) may already have moved.
+      const source = this.beacon ? this.beacon.group.position : this.pos;
+      const originX = source.x;
+      const originY = source.y;
+      const originZ = source.z;
       if (this.beacon) {
-        const b = this.beacon.group.position;
-        this.spawnRing(b.x, b.y + 0.2, b.z, this.theme.beaconBeam, 6.5, 1.2);
-        this.spawnRing(b.x, b.y + 0.25, b.z, this.theme.beaconCore, 3.8, 0.8);
-        for (let i = 0; i < 5; i += 1) {
-          this.spawnBurst(
-            b.x + (Math.random() - 0.5) * 1.4,
-            b.y + 1.2 + i * 0.35,
-            b.z + (Math.random() - 0.5) * 1.4,
-            12,
-            i % 2 === 0 ? this.theme.beaconBeam : this.theme.beaconCore,
-            2.4 + i * 0.25,
-            0.95,
-            -1.1,
-          );
-        }
+        this.spawnRing(originX, originY + 0.2, originZ, this.theme.beaconBeam, 6.5, 1.2);
+        this.spawnRing(originX, originY + 0.25, originZ, this.theme.beaconCore, 3.8, 0.8);
       }
-      this.spawnBurst(this.pos.x, this.pos.y + 0.9, this.pos.z, 16, "#8ff1dd", 2.6, 0.85, -1.5);
+      this.spawnBurst(this.pos.x, this.pos.y + 0.9, this.pos.z, 22, "#8ff1dd", 2.8, 0.9, -1.5);
+
+      // Staggered fireworks ring the beacon: alternating theme colours with a
+      // white core burst and a soft frame flash on every third shell.
+      const palette = [
+        this.theme.beaconBeam,
+        this.theme.beaconCore,
+        "#ffd98a",
+        "#a6fff1",
+        "#e2a0ff",
+        "#ffffff",
+      ];
+      for (let i = 0; i < 8; i += 1) {
+        const angle = i * 2.399963; // golden-angle spread around the goal
+        const radius = 2.3 + (i % 3) * 1.7;
+        const fx = originX + Math.cos(angle) * radius;
+        const fz = originZ + Math.sin(angle) * radius;
+        const fy = originY + 2.4 + (i % 4) * 1.15;
+        const color = palette[i % palette.length] ?? "#ffffff";
+        this.schedule(0.16 + i * 0.19, () => {
+          this.spawnRing(fx, fy, fz, color, 2.1 + (i % 3) * 0.7, 0.7);
+          this.spawnBurst(fx, fy, fz, 30, color, 3.4, 1.15, -0.9);
+          this.spawnBurst(fx, fy, fz, 10, "#ffffff", 1.7, 0.7, -0.6);
+          if (i % 3 === 0) this.flash(color, 0.14);
+        });
+      }
+      // Victory drumbeat: one last wide ring over everything.
+      this.schedule(1.75, () => {
+        this.spawnRing(originX, originY + 0.4, originZ, "#ffffff", 8.5, 1.1);
+        this.flash("#ffffff", 0.3);
+      });
     } else {
       this.sfx.fail();
     }
@@ -1580,7 +1724,10 @@ export class GameEngine {
       this.sfx.collect(this.combo);
       const color = spark.slot === undefined ? this.theme.sparkColor : "#e3adff";
       this.spawnRing(spark.x, spark.y - 0.12, spark.z, color, 1.15, 0.36);
-      this.spawnBurst(spark.x, spark.y, spark.z, 9, color, 2.0, 0.55, -2.2);
+      this.spawnBurst(spark.x, spark.y, spark.z, 12, color, 2.2, 0.6, -2.2);
+      this.spawnBurst(spark.x, spark.y, spark.z, 4, "#ffffff", 1.2, 0.4, -0.8);
+      // Combos tint the whole frame — the hotter the streak, the brighter.
+      this.flash(color, Math.min(0.24, 0.09 + this.combo * 0.022));
       this.hideSpark(spark.id);
     }
   }
@@ -1642,8 +1789,11 @@ export class GameEngine {
     this.score += 55 * Math.min(5, this.combo);
     this.sfx.stomp();
     this.spawnRing(ex, islandY + 0.08, ez, "#c38bff", 2.2, 0.5);
-    this.spawnBurst(ex, islandY + 0.75, ez, 12, "#c38bff", 2.2, 0.5, -1.8);
-    this.spawnBurst(ex, islandY + 0.75, ez, 5, this.theme.sparkColor, 1.5, 0.45, -1.5);
+    this.spawnRing(ex, islandY + 0.5, ez, "#f0deff", 1.4, 0.4);
+    this.spawnBurst(ex, islandY + 0.75, ez, 18, "#c38bff", 2.6, 0.55, -1.8);
+    this.spawnBurst(ex, islandY + 0.75, ez, 7, this.theme.sparkColor, 1.7, 0.45, -1.5);
+    this.flash("#e0c3ff", 0.15);
+    this.camShake = Math.max(this.camShake, 0.14);
 
     if (bounce) {
       this.vel.y = BOUNCE_VELOCITY;
@@ -3077,7 +3227,7 @@ export class GameEngine {
     const geo = new THREE.RingGeometry(0.8, 1, 48, 1);
     geo.rotateX(-Math.PI / 2);
     this.ringGeo = geo;
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < RING_COUNT; i += 1) {
       const mat = new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
@@ -3418,6 +3568,46 @@ export class GameEngine {
       this.particlePositions[i * 3 + 1] = -1000;
     }
     this.particleGeometry.getAttribute("position").needsUpdate = true;
+    for (const ghost of this.ghosts) {
+      ghost.mat.opacity = 0;
+      ghost.group.visible = false;
+    }
+    this.scheduled.length = 0;
+    this.fxFlash = 0;
+    this.fxRadial = 0;
+  }
+
+  /** Screen flash for events: keeps the strongest pending tint and amount. */
+  private flash(color: string, amount: number): void {
+    this.fxFlashColor.set(color);
+    this.fxFlash = Math.max(this.fxFlash, amount);
+  }
+
+  /** Queue a closure against the animation clock (used by the win fireworks). */
+  private schedule(delay: number, run: () => void): void {
+    this.scheduled.push({ at: this.animTime + delay, run });
+  }
+
+  /** Fade the dash afterimage pool; called once per frame from the loop. */
+  private updateGhosts(dt: number): void {
+    for (const ghost of this.ghosts) {
+      if (ghost.mat.opacity <= 0) {
+        if (ghost.group.visible) ghost.group.visible = false;
+        continue;
+      }
+      ghost.mat.opacity = Math.max(0, ghost.mat.opacity - dt * 3.4);
+    }
+  }
+
+  /** Drop a fresh afterimage at Lumi's current pose (dash only). */
+  private dropGhost(): void {
+    const ghost = this.ghosts[this.ghostCursor % GHOST_COUNT];
+    if (!ghost) return;
+    this.ghostCursor += 1;
+    ghost.group.position.set(this.pos.x, this.pos.y, this.pos.z);
+    ghost.group.rotation.y = this.facing;
+    ghost.group.visible = true;
+    ghost.mat.opacity = 0.55;
   }
 
   private spawnBurst(
@@ -3509,6 +3699,18 @@ export class GameEngine {
     const running = this.grounded && speed > 0.6 && !attract;
     if (running) this.runPhase += speed * dt * 2.2;
     else this.runPhase = 0;
+
+    // Kick-up: a soft cream sparkle every few strides keeps the ground alive
+    // while running without flooding the particle pool.
+    if (running && this.state === "playing") {
+      this.runDustTimer -= dt;
+      if (this.runDustTimer <= 0) {
+        this.runDustTimer = 0.13;
+        this.spawnBurst(this.pos.x, this.pos.y + 0.04, this.pos.z, 1, "#ffe9c0", 0.55, 0.3, -1.6);
+      }
+    } else {
+      this.runDustTimer = 0;
+    }
 
     const swing = running ? Math.sin(this.runPhase) : 0;
     const air = !this.grounded && this.state === "playing";
@@ -3690,7 +3892,7 @@ export class GameEngine {
     this.camTilt = damp(this.camTilt, clamp(-this.vel.x * 0.0072, -0.045, 0.045), 4.5, dt);
     this.camera.rotateZ(this.camTilt);
 
-    const wantedFov = (portrait ? (fork ? 64 : 61) : 55) + (this.dashTime > 0 ? 5 : 0);
+    const wantedFov = (portrait ? (fork ? 64 : 61) : 55) + (this.dashTime > 0 ? 7 : 0);
     const fov = damp(this.camera.fov, wantedFov, 6, dt);
     if (Math.abs(fov - this.camera.fov) > 0.02) {
       this.camera.fov = fov;
