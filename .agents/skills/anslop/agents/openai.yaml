@@ -1,0 +1,5 @@
+interface:
+  display_name: "ANSlop"
+  short_description: "Русская редактура с сохранением жанра и смысла"
+policy:
+  allow_implicit_invocation: true

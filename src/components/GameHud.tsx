@@ -120,10 +120,10 @@ export function GameHud({
             </div>
           </div>
 
-          <div className="glass-soft flex items-center gap-3 rounded-2xl px-3.5 py-2.5">
+          <div className="panel flex items-center gap-3 px-3.5 py-2.5">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate font-display text-[10px] font-bold uppercase tracking-[0.12em] text-cream/80" title={titleLine}>
+                <span className="truncate font-display text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/80" title={titleLine}>
                   {section ? `${course.section + 1}/${course.sections.length} · ${section.title}` : titleLine}
                 </span>
                 <span className="shrink-0 text-[11px] font-bold tabular-nums text-cream/60">
@@ -132,11 +132,11 @@ export function GameHud({
                     : `${formatNumber(Math.floor(hud.distance))} м`}
                 </span>
               </div>
-              <div className="relative mt-2" role={course ? "progressbar" : undefined} aria-label={course ? "Маршрут главы" : undefined}
+              <div className="relative mt-2.5" role={course ? "progressbar" : undefined} aria-label={course ? "Маршрут главы" : undefined}
                 aria-valuemin={course ? 0 : undefined} aria-valuemax={course ? 100 : undefined}
                 aria-valuenow={course ? Math.round(progressPct) : undefined}>
-                <div className="h-1.5 overflow-hidden rounded-full bg-white/12">
-                  <div className="h-full rounded-full bg-gradient-to-r from-honey via-coral to-rose transition-[width] duration-150"
+                <div className="h-1.5 overflow-hidden rounded-sm bg-white/10">
+                  <div className="h-full bg-honey shadow-[0_0_12px_rgba(255,211,107,0.55)] transition-[width] duration-150"
                     style={{ width: `${progressPct}%` }} />
                 </div>
                 {course?.sections.slice(1).map((stop, i) => (
@@ -146,11 +146,11 @@ export function GameHud({
                 ))}
               </div>
             </div>
-            <div className="flex shrink-0 flex-col items-end leading-none">
+            <div className="flex shrink-0 flex-col items-end border-l border-white/10 pl-3 leading-none">
               <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-cream/40">
                 счёт
               </span>
-              <span className="mt-1 text-[15px] font-extrabold tabular-nums text-honey">
+              <span className="mt-1 font-display text-[15px] font-semibold tabular-nums text-honey">
                 {formatNumber(hud.score)}
               </span>
             </div>
@@ -161,7 +161,7 @@ export function GameHud({
 
       {!isTouch && (
         <div className="key-hint pointer-events-none absolute inset-x-0 bottom-[max(1.1rem,env(safe-area-inset-bottom))] z-20 hidden justify-center px-4 md:flex">
-          <div className="glass-soft flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-full px-4 py-2 text-[11px] font-semibold text-cream/65">
+          <div className="panel flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-[11px] font-semibold text-cream/65">
             <span className="inline-flex items-center gap-1">
               <span className="keycap">W</span>
               <span className="keycap">A</span>
@@ -372,14 +372,15 @@ function PauseOverlay({
       aria-modal="true"
       aria-label="Пауза"
     >
-      <div className="modal-panel glass max-w-sm text-center">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-honey/15 text-honey ring-1 ring-honey/25">
+      <div className="modal-panel panel-marked max-w-sm text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-md border border-honey/40 bg-honey/10 text-honey">
           <PauseIcon className="h-6 w-6" />
         </span>
-        <h2 className="mt-4 font-display text-2xl font-bold tracking-tight">Пауза</h2>
+        <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">Пауза</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-cream/55">
           Передохни. Искры никуда не денутся.
         </p>
+        <div className="route-line mx-auto mt-4 w-2/3" />
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <span className="stat-pill">
