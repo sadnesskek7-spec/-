@@ -16,4 +16,9 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  server: {
+    // Arena previews the app on 0.0.0.0 behind a *.e2b.app host.
+    host: true,
+    allowedHosts: true,
+  },
 });

@@ -1,15 +1,32 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 
 import { CHAPTERS, CHAPTER_SEEDS, THEMES, type Theme } from "./content";
 import { SoundManager } from "./audio";
 import { createCampaignWorld } from "./campaign";
 import { armPlate, createCoursePlatforms, isOnIsland, springPoint, stepCoursePlatform, type CoursePlatform } from "./course-play";
 import { buildCourseScenery, type CourseScenery } from "./course-scenery";
+import {
+  beaconPlinthGeometry,
+  crystalGeometry,
+  decoRockGeometry,
+  enemyBodyGeometry,
+  enemyEyeGeometry,
+  enemyPupilGeometry,
+  foliageBlobGeometry,
+  grassDripGeometry,
+  grassTuftGeometry,
+  islandCapGeometry,
+  islandRimGeometry,
+  rockUndersideGeometry,
+  springPadGeometry,
+  stalactiteGeometry,
+  trunkGeometry,
+} from "./models";
 import {
   getCloudTexture,
   getGlowTexture,
@@ -239,10 +256,10 @@ interface PlayerRig {
 }
 
 interface EnemyKit {
-  bodyGeo: THREE.SphereGeometry;
-  hornGeo: THREE.ConeGeometry;
-  eyeGeo: THREE.SphereGeometry;
-  pupilGeo: THREE.SphereGeometry;
+  bodyGeo: THREE.BufferGeometry;
+  hornGeo: THREE.BufferGeometry;
+  eyeGeo: THREE.BufferGeometry;
+  pupilGeo: THREE.BufferGeometry;
   bodyMat: THREE.MeshStandardMaterial;
   hornMat: THREE.MeshStandardMaterial;
   eyeMat: THREE.MeshBasicMaterial;
@@ -279,6 +296,7 @@ interface BeaconView {
   ring: THREE.Mesh;
   beamMat: THREE.MeshBasicMaterial;
   halo: THREE.Sprite;
+  orbit: THREE.Group;
 }
 
 interface CloudView {
@@ -543,7 +561,9 @@ export class GameEngine {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCFSoftShadowMap was deprecated in r182; PCF is already soft and honours
+    // shadow.radius, which lets the light rig tune the penumbra per theme.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const canvas = this.renderer.domElement;
     canvas.style.position = "absolute";
@@ -578,7 +598,9 @@ export class GameEngine {
     shadowCam.updateProjectionMatrix();
     this.dirLight.shadow.bias = -0.0006;
     this.dirLight.shadow.normalBias = 0.045;
-    this.dirLight.shadow.radius = 3;
+    // PCF honours radius as a penumbra multiplier; 4 keeps the soft falloff
+    // the old PCFSoft kernel provided while staying acne-free.
+    this.dirLight.shadow.radius = 4;
     this.scene.add(this.dirLight);
     this.scene.add(this.dirLight.target);
 
@@ -603,10 +625,13 @@ export class GameEngine {
     });
     this.scene.add(this.playerRoot);
 
+    // Soft contact shadow: the glow sprite's radial alpha fades the disc out
+    // at the rim, so Lumi lands on a gradient instead of a hard circle.
     this.shadowMat = new THREE.MeshBasicMaterial({
       color: 0x120a26,
+      map: this.glowTexture,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.34,
       depthWrite: false,
     });
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), this.shadowMat);
@@ -2399,6 +2424,7 @@ export class GameEngine {
       normal?: number;
       roughness?: number;
       wind?: WindKind;
+      double?: boolean;
     };
     const topKind: SurfaceKind =
       theme.key === "dunes" ? "sand" : theme.key === "night" ? "moss" : "grass";
@@ -2413,25 +2439,29 @@ export class GameEngine {
         roughness: options.roughness ?? 0.92,
         metalness: 0,
         flatShading: options.flat ?? false,
+        side: options.double ? THREE.DoubleSide : THREE.FrontSide,
       });
       if (options.wind) return applyWind(material, options.wind, this.windUniform);
       return material;
     };
     const solid: InstanceOptions = { cast: true, receive: true };
 
+    // Sculpted replacements for the primitive stand-ins: rounded island caps
+    // with a soil lip, craggy rock undersides, lobed foliage, blade tufts and
+    // faceted crystals (see models.ts). Instance scales are unchanged.
     const sides = world.course ? 20 : 12;
-    addInstanced(group, new THREE.CylinderGeometry(1, 0.94, 1, sides, 1), layer(topKind, { repeat: [3, 3], normal: 0.8 }), topSpecs, solid);
-    addInstanced(group, new THREE.CylinderGeometry(1.02, 0.9, 1, sides, 1), layer("soil", { repeat: [3, 1.2], normal: 0.9 }), rimSpecs, solid);
-    addInstanced(group, new THREE.CylinderGeometry(0.92, 0.32, 1, 9, 2), layer("rock", { repeat: [3, 2], normal: 1.0 }), rockSpecs, {
+    addInstanced(group, islandCapGeometry(sides), layer(topKind, { repeat: [3, 3], normal: 0.8 }), topSpecs, solid);
+    addInstanced(group, islandRimGeometry(sides), layer("soil", { repeat: [3, 1.2], normal: 0.9 }), rimSpecs, solid);
+    addInstanced(group, rockUndersideGeometry(world.course ? 14 : 10), layer("rock", { repeat: [3, 2], normal: 1.0, flat: true }), rockSpecs, {
       cast: true,
     });
-    addInstanced(group, new THREE.ConeGeometry(1, 1, 5, 1), layer(topKind, { repeat: [1, 1], normal: 0.6, roughness: 1 }), dripSpecs, { receive: true });
-    addInstanced(group, new THREE.ConeGeometry(1, 1, 6, 1), layer("rock", { repeat: [2, 1.4], normal: 0.9 }), stalactiteSpecs);
+    addInstanced(group, grassDripGeometry(), layer(topKind, { repeat: [1, 1], normal: 0.6, roughness: 1 }), dripSpecs, { receive: true });
+    addInstanced(group, stalactiteGeometry(), layer("rock", { repeat: [2, 1.4], normal: 0.9 }), stalactiteSpecs);
     addInstanced(group, new THREE.CylinderGeometry(0.035, 0.018, 1, 4, 1), layer("bark", { repeat: [1, 2], normal: 0.7 }), vineSpecs);
-    addInstanced(group, new THREE.CylinderGeometry(0.11, 0.16, 1, 6, 1), layer("bark", { repeat: [2, 2], normal: 1.1, roughness: 0.95 }), trunkSpecs, solid);
+    addInstanced(group, trunkGeometry(), layer("bark", { repeat: [2, 2], normal: 1.1, roughness: 0.95 }), trunkSpecs, solid);
     addInstanced(
       group,
-      new THREE.IcosahedronGeometry(1, 0),
+      foliageBlobGeometry(),
       layer("foliage", { repeat: [2, 2], flat: true, normal: 0.8, wind: "blob" }),
       blobSpecs,
       solid,
@@ -2445,7 +2475,7 @@ export class GameEngine {
     );
     addInstanced(
       group,
-      new THREE.ConeGeometry(0.28, 1.15, 5, 1),
+      crystalGeometry(),
       applySelfGlow(
         new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.3, metalness: 0.08 }),
         theme.key === "night" ? 0.95 : 0.62,
@@ -2453,11 +2483,11 @@ export class GameEngine {
       crystalSpecs,
       { cast: true },
     );
-    addInstanced(group, new THREE.DodecahedronGeometry(0.35, 0), layer("rock", { repeat: [1.2, 1.2], flat: true, normal: 1.0 }), decoRockSpecs, solid);
+    addInstanced(group, decoRockGeometry(), layer("rock", { repeat: [1.2, 1.2], flat: true, normal: 1.0 }), decoRockSpecs, solid);
     addInstanced(
       group,
-      new THREE.ConeGeometry(0.16, 0.5, 4, 1),
-      layer(topKind, { repeat: [1, 1], normal: 0.5, roughness: 1, wind: "tuft" }),
+      grassTuftGeometry(),
+      layer(topKind, { repeat: [1, 1], normal: 0.5, roughness: 1, wind: "tuft", double: true }),
       tuftSpecs,
       { receive: true },
     );
@@ -2498,7 +2528,7 @@ export class GameEngine {
     // ---- bounce pads ----
     addInstanced(
       group,
-      new THREE.CylinderGeometry(0.78, 0.9, 0.17, 10, 1),
+      springPadGeometry(),
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: 0x1c8f7c,
@@ -2678,16 +2708,9 @@ export class GameEngine {
       hornR.rotation.z = -0.3;
       viewGroup.add(hornR);
 
-      for (const side of [-1, 1]) {
-        const eye = new THREE.Mesh(this.enemyKit.eyeGeo, this.enemyKit.eyeMat);
-        eye.position.set(side * 0.155, 0.07, -0.415);
-        eye.scale.set(1, 1.25, 0.55);
-        viewGroup.add(eye);
-
-        const pupil = new THREE.Mesh(this.enemyKit.pupilGeo, this.enemyKit.pupilMat);
-        pupil.position.set(side * 0.155, 0.07, -0.45);
-        viewGroup.add(pupil);
-      }
+      // Eyes and pupils are pre-merged pairs baked at their final offsets.
+      viewGroup.add(new THREE.Mesh(this.enemyKit.eyeGeo, this.enemyKit.eyeMat));
+      viewGroup.add(new THREE.Mesh(this.enemyKit.pupilGeo, this.enemyKit.pupilMat));
 
       viewGroup.traverse((obj) => {
         if (obj instanceof THREE.Mesh) obj.castShadow = true;
@@ -2743,7 +2766,7 @@ export class GameEngine {
       metalness: 0.18,
       flatShading: true,
     });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 0.32, 10, 1), baseMat);
+    const base = new THREE.Mesh(beaconPlinthGeometry(), baseMat);
     base.position.y = 0.16;
     group.add(base);
 
@@ -2804,6 +2827,29 @@ export class GameEngine {
     halo.renderOrder = 2;
     group.add(halo);
 
+    // Three gem shards circle the core so the goal marker reads from any angle.
+    const orbit = new THREE.Group();
+    orbit.position.y = 1.9;
+    const shardGeo = new THREE.OctahedronGeometry(0.1, 0);
+    const shardMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(theme.beaconCore),
+      emissive: new THREE.Color(theme.beaconBeam),
+      emissiveIntensity: 1.5,
+      roughness: 0.25,
+      metalness: 0.1,
+      flatShading: true,
+    });
+    for (let i = 0; i < 3; i += 1) {
+      const shard = new THREE.Mesh(shardGeo, shardMat);
+      const angle = (i / 3) * TAU;
+      shard.position.set(Math.cos(angle) * 0.95, Math.sin(angle * 2) * 0.2, Math.sin(angle) * 0.95);
+      shard.scale.set(0.7, 1.5, 0.7);
+      shard.rotation.y = angle;
+      shard.castShadow = true;
+      orbit.add(shard);
+    }
+    group.add(orbit);
+
     const beaconLight = new THREE.PointLight(new THREE.Color(theme.beaconBeam), 26, 15, 2);
     beaconLight.position.y = 2.2;
     group.add(beaconLight);
@@ -2812,7 +2858,7 @@ export class GameEngine {
     core.castShadow = true;
 
     this.scene.add(group);
-    this.beacon = { group, core, ring, beamMat, halo };
+    this.beacon = { group, core, ring, beamMat, halo, orbit };
   }
 
   private hideSpark(id: number): void {
@@ -2915,6 +2961,9 @@ export class GameEngine {
     beacon.core.position.y = 1.9 + Math.sin(t * 1.7) * 0.13;
     beacon.ring.rotation.z += dt * 0.6;
     beacon.ring.scale.setScalar(1 + Math.sin(t * 2.2) * 0.045);
+    beacon.orbit.rotation.y -= dt * 0.75;
+    beacon.orbit.rotation.x = Math.sin(t * 0.6) * 0.14;
+    beacon.orbit.position.y = 1.9 + Math.sin(t * 1.7) * 0.13;
     beacon.halo.scale.setScalar(5.5 + Math.sin(t * 2.4) * 0.55);
     const haloMat = beacon.halo.material as THREE.SpriteMaterial;
     haloMat.opacity = 0.74 + 0.16 * Math.sin(t * 2.7);
@@ -2984,31 +3033,33 @@ export class GameEngine {
     try {
       if (!this.pmrem) this.pmrem = new THREE.PMREMGenerator(this.renderer);
       const canvas = document.createElement("canvas");
-      canvas.width = 256;
-      canvas.height = 128;
+      // 512×256 keeps the sun disc and horizon bounce crisp on close metal
+      // (lighthouse bands, beacon ring) after PMREM prefiltering.
+      canvas.width = 512;
+      canvas.height = 256;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
-      const gradient = ctx.createLinearGradient(0, 0, 0, 128);
+      const gradient = ctx.createLinearGradient(0, 0, 0, 256);
       gradient.addColorStop(0, theme.skyTop);
       gradient.addColorStop(0.5, theme.skyMid);
       gradient.addColorStop(0.82, theme.skyBottom);
       gradient.addColorStop(1, theme.fog);
       ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillRect(0, 0, 512, 256);
       // Warm glow where the key light lives.
-      const glow = ctx.createRadialGradient(178, 40, 0, 178, 40, 58);
+      const glow = ctx.createRadialGradient(356, 80, 0, 356, 80, 116);
       glow.addColorStop(0, "rgba(255,242,214,0.95)");
       glow.addColorStop(0.35, "rgba(255,214,160,0.45)");
       glow.addColorStop(1, "rgba(255,214,160,0)");
       ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillRect(0, 0, 512, 256);
       // Cool bounce along the horizon keeps shaded sides alive.
-      const bounce = ctx.createLinearGradient(0, 74, 0, 128);
+      const bounce = ctx.createLinearGradient(0, 148, 0, 256);
       bounce.addColorStop(0, "rgba(255,255,255,0)");
       bounce.addColorStop(0.55, `rgba(${theme.key === "night" ? "120,150,255" : "255,196,150"},0.28)`);
       bounce.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = bounce;
-      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillRect(0, 0, 512, 256);
       const equirect = new THREE.CanvasTexture(canvas);
       equirect.mapping = THREE.EquirectangularReflectionMapping;
       equirect.colorSpace = THREE.SRGBColorSpace;
@@ -3134,11 +3185,16 @@ export class GameEngine {
       opacity: 0.8,
     });
 
-    const sphere = new THREE.SphereGeometry(1, 14, 10);
-    const cone = new THREE.ConeGeometry(1, 1, 6, 1);
-    const torus = new THREE.TorusGeometry(1, 0.24, 7, 16);
+    // Rebuilt from scratch: a denser sphere for every mass that meets the eye,
+    // capsule limbs instead of stacked balls, sculpted brows and a cream toe cap
+    // per foot. Shared geometries keep the rig to a handful of buffers.
+    const sphere = new THREE.SphereGeometry(1, 20, 14);
+    const detail = new THREE.SphereGeometry(1, 12, 9);
+    const cone = new THREE.ConeGeometry(1, 1, 8, 2);
+    const torus = new THREE.TorusGeometry(1, 0.24, 10, 24);
     const octa = new THREE.OctahedronGeometry(1, 0);
     const box = new THREE.BoxGeometry(1, 1, 1);
+    const limb = new THREE.CapsuleGeometry(1, 1, 4, 10);
 
     const part = (
       geo: THREE.BufferGeometry,
@@ -3160,59 +3216,66 @@ export class GameEngine {
       return m;
     };
 
-    // Torso.
+    // Torso: a rounder chest with the cream belly tucked slightly forward.
     visual.add(part(sphere, orange, 0, 0.62, 0, 0.37, 0.4, 0.34));
     visual.add(part(sphere, cream, 0, 0.58, -0.17, 0.22, 0.26, 0.13));
 
-    // Arms.
+    // Arms: one capsule per arm reads as a real limb through the run cycle.
     const armL = new THREE.Group();
     armL.position.set(-0.33, 0.78, 0);
     visual.add(armL);
-    armL.add(part(sphere, orange, -0.07, -0.08, -0.01, 0.095, 0.11, 0.09));
-    armL.add(part(sphere, cream, -0.1, -0.2, -0.08, 0.08, 0.085, 0.08));
+    armL.add(part(limb, orange, -0.075, -0.13, -0.02, 0.085, 0.1, 0.085, 0, 0, -0.12));
+    armL.add(part(detail, cream, -0.1, -0.23, -0.07, 0.082, 0.085, 0.082));
 
     const armR = new THREE.Group();
     armR.position.set(0.33, 0.78, 0);
     visual.add(armR);
-    armR.add(part(sphere, orange, 0.07, -0.08, -0.01, 0.095, 0.11, 0.09));
-    armR.add(part(sphere, cream, 0.1, -0.2, -0.08, 0.08, 0.08, 0.08));
+    armR.add(part(limb, orange, 0.075, -0.13, -0.02, 0.085, 0.1, 0.085, 0, 0, 0.12));
+    armR.add(part(detail, cream, 0.1, -0.23, -0.07, 0.082, 0.085, 0.082));
 
-    // Paws.
+    // Paws with a cream toe cap so the feet read against dark soil.
     const footL = new THREE.Group();
     footL.position.set(-0.17, 0.13, 0.02);
     visual.add(footL);
-    footL.add(part(sphere, paw, 0, -0.03, -0.08, 0.13, 0.085, 0.2));
+    footL.add(part(detail, paw, 0, -0.03, -0.08, 0.13, 0.085, 0.2));
+    footL.add(part(detail, cream, 0, -0.045, -0.185, 0.1, 0.06, 0.08));
 
     const footR = new THREE.Group();
     footR.position.set(0.17, 0.13, 0.02);
     visual.add(footR);
-    footR.add(part(sphere, paw, 0, -0.03, -0.08, 0.13, 0.085, 0.2));
+    footR.add(part(detail, paw, 0, -0.03, -0.08, 0.13, 0.085, 0.2));
+    footR.add(part(detail, cream, 0, -0.045, -0.185, 0.1, 0.06, 0.08));
 
-    // Head.
+    // Head: denser sphere, proud muzzle, brows for expression, jewel forehead.
     const head = new THREE.Group();
     head.position.set(0, 1.06, -0.02);
     visual.add(head);
     head.add(part(sphere, orange, 0, 0, 0, 0.39, 0.36, 0.36));
     head.add(part(sphere, cream, 0, -0.1, -0.29, 0.17, 0.135, 0.14));
-    head.add(part(sphere, eyeDark, 0, -0.07, -0.425, 0.047, 0.038, 0.04));
+    head.add(part(detail, eyeDark, 0, -0.07, -0.43, 0.05, 0.04, 0.042));
 
     for (const side of [-1, 1]) {
-      head.add(part(sphere, eyeDark, side * 0.155, 0.055, -0.335, 0.06, 0.075, 0.035));
-      head.add(part(sphere, white, side * 0.155 + 0.018, 0.083, -0.366, 0.018, 0.018, 0.012));
-      head.add(part(sphere, pink, side * 0.255, -0.1, -0.235, 0.075, 0.042, 0.03));
+      head.add(part(detail, eyeDark, side * 0.155, 0.055, -0.335, 0.06, 0.075, 0.035));
+      head.add(part(detail, white, side * 0.155 + 0.018, 0.083, -0.366, 0.018, 0.018, 0.012));
+      head.add(part(detail, pink, side * 0.255, -0.1, -0.235, 0.075, 0.042, 0.03));
+      // Slanted brows sit just above the eyes for a determined look.
+      head.add(part(box, eyeDark, side * 0.155, 0.16, -0.315, 0.11, 0.024, 0.03, 0.12, 0, -side * 0.3));
     }
 
     const ears: THREE.Mesh[] = [];
     for (const side of [-1, 1]) {
-      const ear = part(cone, orange, side * 0.21, 0.45, 0.02, 0.145, 0.4, 0.13, 0, 0, -side * 0.28);
+      const ear = part(cone, orange, side * 0.21, 0.45, 0.02, 0.145, 0.4, 0.13);
       head.add(ear);
       ears.push(ear);
-      head.add(part(cone, innerEar, side * 0.21, 0.455, -0.045, 0.075, 0.24, 0.045, 0, 0, -side * 0.28));
+      // Inner ear rides inside the outer ear so it follows the ear animation.
+      // Offsets are in the ear's local (non-uniformly scaled) space: the patch
+      // lands 0.065 toward the face and keeps the original 0.075 × 0.24 size.
+      ear.add(part(cone, innerEar, 0, 0.0125, -0.5, 0.52, 0.6, 0.35, -0.1, 0, 0));
     }
 
     head.add(part(octa, gold, 0, 0.2, -0.34, 0.05, 0.07, 0.035));
 
-    // Scarf.
+    // Scarf: a thicker knit ring plus the two flowing tails.
     visual.add(part(torus, scarf, 0, 0.84, 0, 0.26, 0.26, 0.26, Math.PI / 2, 0, 0));
 
     const scarfTail = new THREE.Group();
@@ -3221,7 +3284,7 @@ export class GameEngine {
     scarfTail.add(part(box, scarf, 0.05, -0.18, 0.07, 0.13, 0.36, 0.045, 0.1, 0, 0.2));
     scarfTail.add(part(box, scarf, 0.11, -0.38, 0.14, 0.09, 0.24, 0.04, 0.25, 0, 0.35));
 
-    // Tail.
+    // Tail: three swelling segments that taper into the guarded flame.
     const tail = new THREE.Group();
     tail.position.set(0, 0.68, 0.25);
     visual.add(tail);
@@ -3261,10 +3324,12 @@ export class GameEngine {
 
   private createEnemyKit(): EnemyKit {
     return {
-      bodyGeo: new THREE.SphereGeometry(0.46, 10, 8),
-      hornGeo: new THREE.ConeGeometry(0.11, 0.32, 5, 1),
-      eyeGeo: new THREE.SphereGeometry(0.075, 8, 6),
-      pupilGeo: new THREE.SphereGeometry(0.035, 6, 4),
+      // Rebuilt: lumpy back + merged back spikes for one draw call, and both
+      // eyes / both pupils merged into a single geometry each (models.ts).
+      bodyGeo: enemyBodyGeometry(),
+      hornGeo: new THREE.ConeGeometry(0.11, 0.32, 6, 1),
+      eyeGeo: enemyEyeGeometry(),
+      pupilGeo: enemyPupilGeometry(),
       bodyMat: new THREE.MeshStandardMaterial({
         color: 0x2a1440,
         emissive: 0x6a2bb0,
@@ -3547,7 +3612,9 @@ export class GameEngine {
     this.shadow.visible = true;
     this.shadow.position.set(this.pos.x, best.y + 0.03, this.pos.z);
     this.shadow.scale.set(scale, scale, scale);
-    this.shadowMat.opacity = clamp(0.22 - height * 0.026, 0.04, 0.22);
+    // With the radial glow map the core needs a little more density than the
+    // old flat disc to read at the same strength as height grows.
+    this.shadowMat.opacity = clamp(0.34 - height * 0.04, 0.05, 0.34);
   }
 
   // ------------------------------------------------------------------- camera
